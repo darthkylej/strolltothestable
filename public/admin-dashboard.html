@@ -24,6 +24,13 @@
   .primary-card h2 { margin:0 0 6px; color:var(--gold-bright); font-size:1.35rem; }
   .primary-count { font-family:'Fraunces',Georgia,serif; font-size:2.4rem; line-height:1; color:#fff; }
   .primary-detail { color:var(--wood); font-size:14px; margin-top:6px; }
+  .mode-bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 18px; padding:10px 12px; border:1px solid var(--border); border-radius:16px; background:rgba(7,14,27,.56); }
+  .mode-bar .mode-label { color:var(--muted); font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+  .mode-seg { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; flex:1; min-width:260px; padding:4px; border-radius:999px; background:rgba(0,0,0,.28); border:1px solid var(--border); }
+  .mode-seg button { margin:0; width:100%; padding:10px 8px; border:0; border-radius:999px; background:transparent; color:var(--text); font:inherit; font-weight:700; font-size:15px; cursor:pointer; }
+  .mode-seg button.on { background:var(--gold); color:#10172a; }
+  .mode-seg button:disabled { opacity:.6; cursor:wait; }
+  .mode-hidden { display:none !important; }
   .section-label { color:var(--muted); font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; margin:20px 2px 8px; }
   @media (max-width:700px) {
     .primary-grid { grid-template-columns:1fr; }
@@ -43,21 +50,30 @@
     <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-outline" href="/admin-participant.html">My Nativities</a><button class="btn btn-outline" id="logoutBtn">Log Out</button></div>
   </div>
 
+  <div class="mode-bar">
+    <span class="mode-label">Desk mode</span>
+    <div class="mode-seg" role="radiogroup" aria-label="Desk mode">
+      <button type="button" role="radio" data-mode="checkin">Check-In</button>
+      <button type="button" role="radio" data-mode="checkout">Check-Out</button>
+      <button type="button" role="radio" data-mode="all">Show All</button>
+    </div>
+  </div>
+
   <div class="primary-grid">
-    <a class="primary-card" href="/admin-submissions.html?status=pending">
+    <a class="primary-card" href="/admin-submissions.html?status=pending" data-modes="checkin all">
       <h2>Check In Nativities</h2>
       <div class="primary-count" id="checkInCount">—</div>
       <div class="primary-detail" id="checkInDetail">waiting to be checked in</div>
     </a>
-    <a class="primary-card" id="returnCard" href="/admin-submissions.html?status=submitted" style="display:none">
-      <h2>Return Nativities</h2>
+    <a class="primary-card" href="/admin-checkout.html" data-modes="checkout all">
+      <h2>Check Out Nativities</h2>
       <div class="primary-count" id="returnCount">—</div>
-      <div class="primary-detail">checked in, waiting for pick-up</div>
+      <div class="primary-detail" id="returnDetail">checked in, waiting for pick-up</div>
     </a>
   </div>
 
   <div class="admin-grid">
-    <a class="admin-card" href="/admin-walkin.html"><h2>Walk-In Desk</h2></a>
+    <a class="admin-card" href="/admin-walkin.html" data-modes="checkin all"><h2>Walk-In Desk</h2></a>
     <a class="admin-card" href="/admin-messages.html">
       <div class="admin-card-head">
         <h2>Messages</h2>
@@ -66,11 +82,12 @@
       <span class="admin-card-action" id="messageCardAction"></span>
     </a>
     <a class="admin-card" href="/admin-submissions.html"><h2>All Submissions</h2></a>
-    <a class="admin-card" href="/admin-volunteers.html"><h2>Volunteer Interest</h2></a>
-    <a class="admin-card" href="/admin-photo-bank.html"><h2>Display Photos</h2></a>
-    <a class="admin-card" href="/admin-photo-matches.html"><h2>Approve Photo Matches</h2></a>
+    <a class="admin-card" href="/admin-volunteers.html" data-modes="checkin all"><h2>Volunteer Interest</h2></a>
+    <a class="admin-card" href="/admin-photo-bank.html" data-modes="checkin all"><h2>Display Photos</h2></a>
+    <a class="admin-card" href="/admin-photo-matches.html" data-modes="checkin all"><h2>Approve Photo Matches</h2></a>
   </div>
 
+  <div data-modes="checkin all">
   <p class="section-label">Statistics</p>
   <div class="admin-grid"><a class="admin-card" href="/admin-analytics.html"><h2>Visitor Analytics</h2></a></div>
 
@@ -81,11 +98,48 @@
     <a class="admin-card" href="/admin-background.html"><h2>Site Background</h2></a>
     <a class="admin-card" href="/admin-manage.html"><h2>Manage Admins</h2></a>
   </div>
+  </div>
 </div>
 <script src="/js/app.js"></script>
 <script>
-// Return Nativities appears once the event is over.
-api('/api/settings').then((s) => { if (s.returnsOpen) document.getElementById('returnCard').style.display = ''; }).catch(() => {});
+// Desk mode (shared by every admin): Check-In hides pick-up screens,
+// Check-Out hides check-in screens, Show All shows everything.
+function applyMode(mode) {
+  document.querySelectorAll('[data-mode]').forEach((b) => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('[data-modes]').forEach((el) => {
+    el.classList.toggle('mode-hidden', !el.dataset.modes.split(' ').includes(mode));
+  });
+  const grid = document.querySelector('.primary-grid');
+  grid.style.gridTemplateColumns = mode === 'all' ? '' : '1fr';
+}
+let currentMode = 'checkin';
+try { currentMode = localStorage.getItem('deskMode') || 'checkin'; } catch (_) {}
+try { applyMode(currentMode); } catch (_) {}
+api('/api/admin/settings').then((s) => {
+  currentMode = s.deskMode || 'checkin';
+  try { localStorage.setItem('deskMode', currentMode); } catch (_) {}
+  applyMode(currentMode);
+}).catch(() => {});
+document.querySelectorAll('[data-mode]').forEach((btn) => btn.addEventListener('click', async () => {
+  const mode = btn.dataset.mode;
+  if (mode === currentMode) return;
+  const buttons = document.querySelectorAll('[data-mode]');
+  buttons.forEach((b) => { b.disabled = true; });
+  try {
+    const s = await api('/api/admin/settings', { method:'POST', body:{ deskMode:mode } });
+    currentMode = s.deskMode;
+    try { localStorage.setItem('deskMode', currentMode); } catch (_) {}
+    applyMode(currentMode);
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    buttons.forEach((b) => { b.disabled = false; });
+  }
+}));
 
 (async function loadSubmissionCounts() {
   try {
@@ -97,6 +151,9 @@ api('/api/settings').then((s) => { if (s.returnsOpen) document.getElementById('r
       ? `waiting to be checked in · ${ready} ready (signed online or on paper)`
       : 'nothing waiting to be checked in';
     document.getElementById('returnCount').textContent = counts.submitted;
+    document.getElementById('returnDetail').textContent = counts.returned
+      ? `waiting for pick-up · ${counts.returned} returned so far`
+      : 'checked in, waiting for pick-up';
   } catch (_) {}
 })();
 

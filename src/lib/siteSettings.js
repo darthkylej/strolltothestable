@@ -1,9 +1,11 @@
 const SETTINGS_KEY = '_settings/site.json';
 const ADMIN_NOTE_PREFIX = '_admin-notes/';
+export const DESK_MODES = ['checkin', 'checkout', 'all'];
 
 const DEFAULT_SETTINGS = {
   submissionsOpen: true,
   tourOpen: true,            // Scroll to the Stable virtual tour visible to the public
+  deskMode: 'checkin',       // admin screens: 'checkin', 'checkout' or 'all'
   submissionStart: '',
   submissionEnd: '',
   dropoffStart: '',
@@ -28,6 +30,7 @@ export async function getSiteSettings(env) {
       ...stored,
       submissionsOpen: stored.submissionsOpen !== false,
       tourOpen: stored.tourOpen !== false,
+      deskMode: DESK_MODES.includes(stored.deskMode) ? stored.deskMode : DEFAULT_SETTINGS.deskMode,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };

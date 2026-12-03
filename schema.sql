@@ -87,6 +87,11 @@ CREATE TABLE nativities (
     finalized_by       TEXT,                      -- admin email who finalized
     finalized_at       TIMESTAMPTZ,
     returned_at        TIMESTAMPTZ,
+    returned_by        TEXT,                      -- admin email who marked it returned
+    return_note        TEXT,                      -- problem noted at pick-up (missing/broken piece)
+    return_note_by     TEXT,
+    return_note_at     TIMESTAMPTZ,
+    return_with_issue  BOOLEAN NOT NULL DEFAULT FALSE, -- returned, but with the problem in return_note
     cloned_from_id      BIGINT REFERENCES nativities(id),
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()

@@ -56,7 +56,8 @@
     </div>
     <div class="admin-tools">
       <a class="btn btn-outline" href="/admin-dashboard.html">← Admin Home</a>
-      <a class="btn btn-outline" href="/admin-walkin.html">Walk-In Desk</a>
+      <a class="btn btn-outline" href="/admin-walkin.html" data-modes="checkin all">Walk-In Desk</a>
+      <a class="btn btn-outline" href="/admin-checkout.html" data-modes="checkout all">Check Out</a>
       <a class="btn btn-outline" href="/admin-schedule.html">Scheduling</a>
       <a class="btn btn-outline" href="/admin-participant.html">My Nativities</a>
     </div>
@@ -88,6 +89,13 @@
 </div>
 <script src="/js/app.js"></script>
 <script>
+// Desk mode set on Admin Home: hide the buttons that don't fit it.
+(function(){
+  const show=(mode)=>document.querySelectorAll('[data-modes]').forEach(el=>{el.style.display=el.dataset.modes.split(' ').includes(mode)?'':'none';});
+  let cached='checkin'; try{cached=localStorage.getItem('deskMode')||'checkin';}catch(_){}
+  show(cached);
+  api('/api/admin/settings').then(s=>{show(s.deskMode||'checkin');try{localStorage.setItem('deskMode',s.deskMode||'checkin');}catch(_){}}).catch(()=>{});
+})();
 const initialStatus = new URLSearchParams(window.location.search).get('status') || '';
 let currentStatus = ['pending','submitted','returned'].includes(initialStatus) ? initialStatus : '';
 let knownNativities = new Map();
@@ -143,12 +151,13 @@ async function load() {
         :n.waiver_signed?'<span class="status-pill status-ready">Waiver ✓</span>'
         :n.waiver_method==='paper'?'<span class="status-pill status-action">Paper waiver</span>'
         :'<span class="status-pill status-action">No waiver</span>';
+      const issue=n.return_note?(n.status==='returned'&&n.return_with_issue?'<span class="status-pill status-action">Returned with issue</span>':n.status==='submitted'?'<span class="status-pill status-action">Waiting: problem</span>':''):'';
       return `
       <a class="submission-link" href="/admin-detail.html?id=${n.id}&from=${encodeURIComponent(currentStatus)}">
         <div>
           <div class="submission-name">${esc(n.owner_name)} <span style="color:var(--muted);font-weight:500">· ${draft?'draft':esc(n.submission_number)}</span></div>
           <div class="submission-meta">${n.owner_donor_code?`<span class="code-chip">${esc(n.owner_donor_code)}</span> `:''}${n.owner_phone?esc(n.owner_phone)+' · ':''}${Number(n.piece_count)||0} piece${Number(n.piece_count)===1?'':'s'} · ${esc(n.event_year)}</div>
-          <div class="row-badges">${badge}<span class="status-pill status-${n.status}">${statusLabel(n.status)}</span></div>
+          <div class="row-badges">${badge}${issue}<span class="status-pill status-${n.status}">${statusLabel(n.status)}</span></div>
         </div>
         ${n.photo_key ? `<img class="row-thumb" src="/photos/${esc(n.photo_key)}" alt="" loading="lazy">` : ''}
       </a>`;}).join('');

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check Out — Stroll to the Stable Admin</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .desk { max-width:680px; }
+  .desk-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+  .desk-top h1 { margin:0; font-size:1.7rem; }
+  .desk-top .btn { width:auto; margin:0; padding:9px 14px; }
+  .card { padding:16px; }
+  .hidden { display:none !important; }
+  .muted { color:var(--muted); font-size:14px; }
+  .code-chip { display:inline-block; padding:4px 11px; border-radius:999px; background:var(--gold); color:#10172a; font-weight:900; white-space:nowrap; }
+  .search-input { margin:0; font-size:1.15rem; padding:14px; }
+  .list { display:grid; gap:8px; }
+  .donor-hit { display:flex; align-items:center; gap:12px; width:100%; margin:0; padding:12px 14px; text-align:left; font:inherit; color:var(--text); cursor:pointer; border:1px solid var(--border); border-radius:14px; background:rgba(8,16,31,.6); }
+  .donor-hit:hover { border-color:var(--border-strong); }
+  .donor-hit .main { flex:1; min-width:0; }
+  .donor-hit .t { font-weight:700; color:var(--gold-bright); overflow-wrap:anywhere; }
+  .count-pill { padding:5px 12px; border-radius:999px; background:var(--gold); color:#10172a; font-weight:800; font-size:14px; white-space:nowrap; }
+  .count-pill.done { background:rgba(115,214,142,.25); color:#d7f7df; }
+
+  .donor-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .donor-name { font-size:1.4rem; font-weight:800; color:var(--gold-bright); overflow-wrap:anywhere; line-height:1.2; }
+  .big-count { font-family:'Fraunces',Georgia,serif; font-size:1.15rem; color:#fff; margin-top:6px; }
+  .linkbtn { background:none; border:0; color:var(--gold-bright); text-decoration:underline; padding:4px 0; margin:0; width:auto; font:inherit; cursor:pointer; }
+
+  .notes { margin-top:12px; padding:12px 14px; border-radius:14px; background:rgba(242,199,110,.10); border:1px solid rgba(242,199,110,.36); color:#ffe7b5; }
+  .notes h3 { margin:0 0 6px; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; color:var(--gold-bright); }
+  .notes ul { margin:0; padding-left:18px; }
+  .notes li { margin:3px 0; color:#ffe7b5; overflow-wrap:anywhere; }
+
+  .group-label { color:var(--muted); font-size:13px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; margin:16px 2px 8px; display:flex; justify-content:space-between; align-items:center; }
+  .nat { display:flex; align-items:center; gap:10px; padding:8px 10px 8px 4px; border:1px solid var(--border); border-radius:14px; background:rgba(8,16,31,.6); }
+  .nat.unchecked { border-color:rgba(255,158,139,.55); background:rgba(60,20,20,.35); }
+  .nat .tick { display:grid; place-items:center; width:52px; height:64px; flex-shrink:0; cursor:pointer; margin:0; }
+  .nat .tick input { width:28px; height:28px; margin:0; accent-color:#2f9e5b; cursor:pointer; }
+  .nat .open { flex:1; min-width:0; display:flex; align-items:center; gap:10px; background:none; border:0; padding:0; margin:0; width:auto; text-align:left; font:inherit; color:var(--text); cursor:pointer; }
+  .thumb { width:64px; height:64px; border-radius:10px; object-fit:cover; border:1px solid var(--border); flex-shrink:0; background:#0b1528; }
+  .nat .info { flex:1; min-width:0; }
+  .nat .num { font-weight:800; color:var(--gold-bright); }
+  .nat .desc { color:var(--muted); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .flag { display:inline-block; margin-top:3px; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(255,158,139,.2); color:#ffd2c8; overflow-wrap:anywhere; }
+  .flag.ok { background:rgba(115,214,142,.2); color:#d7f7df; }
+  .nat.returned { opacity:.72; }
+
+  .go-bar { position:fixed; left:0; right:0; bottom:0; z-index:40; padding:10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background:linear-gradient(180deg, rgba(5,11,25,.88), rgba(5,11,25,.98)); border-top:1px solid var(--border-strong); }
+  .go-bar > div { max-width:680px; margin:0 auto; }
+  body.has-go-bar { padding-bottom:170px; }
+  .go { font-size:1.2rem; padding:16px; margin:0; }
+  .go.all { background:#2f9e5b; border-color:#2f9e5b; color:#fff; }
+  .hint { margin:8px 2px 0; }
+
+  .issues { margin-top:18px; padding:14px; border-radius:16px; border:1px solid rgba(255,158,139,.5); background:rgba(60,20,20,.28); }
+  .issues h2 { margin:0 0 4px; font-size:1.15rem; color:#ffd2c8; }
+  .issue { display:grid; grid-template-columns:48px 1fr; gap:10px; align-items:start; margin-top:12px; }
+  .issue .thumb { width:48px; height:48px; }
+  .issue textarea { margin:4px 0 0; min-height:64px; }
+  .issue-btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+  .issue-btns .btn { margin:0; }
+
+  /* Full-size viewer */
+  .sheet { position:fixed; inset:0; z-index:50; background:rgba(3,7,15,.9); display:flex; align-items:flex-end; justify-content:center; }
+  .sheet-body { width:100%; max-width:680px; max-height:96vh; overflow:auto; background:var(--navy-soft); border:1px solid var(--border-strong); border-radius:22px 22px 0 0; padding:16px; }
+  .sheet-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
+  .sheet-head h2 { margin:0; font-size:1.2rem; }
+  .x { width:44px; height:44px; margin:0; padding:0; border-radius:50%; font-size:1.3rem; flex-shrink:0; }
+  .full-photo { width:100%; max-height:70vh; object-fit:contain; border-radius:12px; background:#050a14; display:block; }
+  .photo-cap { margin:4px 2px 12px; }
+  .sec { margin:12px 0 4px; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); font-weight:800; }
+  .pieces { margin:0; padding:0; list-style:none; display:grid; gap:6px; }
+  .pieces li { display:flex; gap:10px; align-items:flex-start; padding:8px 10px; border:1px solid var(--border); border-radius:12px; }
+  .pieces .pn { font-weight:800; color:var(--gold-bright); min-width:24px; }
+  .pieces .pd { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .pieces .pc { display:block; color:var(--muted); font-size:14px; }
+  .pieces img { width:56px; height:56px; object-fit:cover; border-radius:8px; }
+
+  /* Success */
+  .done-flash { position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:rgba(16,92,52,.96); color:#fff; text-align:center; padding:24px; cursor:pointer; }
+  .done-flash.amber { background:rgba(120,84,14,.97); }
+  .done-flash .ring { width:120px; height:120px; border-radius:50%; background:#fff; color:#1d7a46; display:grid; place-items:center; font-size:72px; font-weight:900; animation:pop .35s ease-out; }
+  .done-flash.amber .ring { color:#8a5d0c; }
+  .done-flash .big-t { font-size:2rem; font-weight:900; }
+  .done-flash .sub { font-size:1.2rem; opacity:.95; }
+  .done-flash .btn { width:auto; margin:6px 0 0; background:transparent; color:#fff; border:1px solid rgba(255,255,255,.7); }
+  @keyframes pop { from { transform:scale(.4); opacity:0; } to { transform:scale(1); opacity:1; } }
+</style>
+</head>
+<body>
+<div class="page desk">
+  <div class="desk-top">
+    <h1>Check Out</h1>
+    <a class="btn btn-outline" href="/admin-dashboard.html">← Admin</a>
+  </div>
+  <div class="error-banner" data-error-banner></div>
+
+  <!-- Find the donor -->
+  <div id="findView">
+    <div class="card">
+      <input type="text" class="search-input" inputmode="search" enterkeyhint="search" id="search" aria-label="Find a donor" placeholder="Name, donor ID, phone or claim number" autocomplete="off" autofocus>
+      <div class="list" id="results" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <!-- One donor -->
+  <div id="donorView" class="hidden">
+    <div class="card">
+      <div class="donor-head">
+        <div style="min-width:0">
+          <div class="donor-name" id="donorName"></div>
+          <div class="muted" id="donorContact"></div>
+        </div>
+        <span class="code-chip" id="donorCode"></span>
+      </div>
+      <div class="big-count" id="donorCount"></div>
+      <button type="button" class="linkbtn" id="newSearchBtn">← Different donor</button>
+      <div class="notes hidden" id="notesBox"><h3>Notes</h3><ul id="notesList"></ul></div>
+    </div>
+
+    <div id="toReturnBlock">
+      <div class="group-label"><span id="toReturnLabel">To return</span><span>Uncheck any with a problem</span></div>
+      <div class="list" id="toReturn"></div>
+      <p class="muted hint" id="goHint"></p>
+
+      <div class="issues hidden" id="issuesBox">
+        <h2>Problems</h2>
+        <p class="muted" style="margin:0">Type what's wrong with each one. <b>Return with Issues</b>: the donor takes it now. <b>Wait</b>: it stays here in case the missing piece turns up.</p>
+        <div id="issuesList"></div>
+        <div class="issue-btns">
+          <button type="button" class="btn btn-danger" id="issueReturnBtn">Return with Issues</button>
+          <button type="button" class="btn btn-secondary" id="issueWaitBtn">Wait</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="allDoneMsg" class="card hidden" style="margin-top:14px;text-align:center">
+      <div style="font-size:1.2rem;font-weight:800;color:#d7f7df">✓ Everything from this donor has been returned.</div>
+    </div>
+
+    <div id="returnedBlock" class="hidden">
+      <div class="group-label"><span id="returnedLabel">Already returned</span></div>
+      <div class="list" id="returnedList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="go-bar hidden" id="goBar"><div><button type="button" class="btn btn-primary go" id="goBtn"></button></div></div>
+
+<div class="sheet hidden" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+  <div class="sheet-body">
+    <div class="sheet-head"><h2 id="viewerTitle"></h2><button type="button" class="btn btn-outline x" id="viewerClose" aria-label="Close">×</button></div>
+    <div id="viewerContent"></div>
+  </div>
+</div>
+
+<div class="done-flash hidden" id="doneFlash" role="status" aria-live="assertive">
+  <div class="ring">✓</div>
+  <div class="big-t" id="flashTitle"></div>
+  <div class="sub" id="flashSub"></div>
+  <button type="button" class="btn" id="undoBtn">Undo</button>
+  <div class="sub" style="font-size:.95rem;opacity:.8">Tap anywhere to continue</div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
+const photoUrl = (key) => key ? '/photos/' + encodeURIComponent(key).replace(/%2F/g, '/') : '';
+const plural = (n, word) => `${n} ${n === 1 ? word : (word.endsWith('y') ? word.slice(0, -1) + 'ies' : word + 's')}`;
+const fmtDate = (v) => v ? new Date(v).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '';
+
+let donor = null;
+let nativities = [];
+let unchecked = new Set();   // ids the worker unchecked (kept across reloads)
+let busy = false;
+let lastReturnedIds = [];
+
+// ── Search ───────────────────────────────────────────────────────────────
+let searchSeq = 0;
+async function runSearch() {
+  const q = $('search').value.trim();
+  const seq = ++searchSeq;
+  if (!q) { $('results').innerHTML = ''; return; }
+  try {
+    const { donors } = await api('/api/admin/checkout/search?q=' + encodeURIComponent(q));
+    if (seq !== searchSeq) return;
+    hideError();
+    $('results').innerHTML = donors.length ? donors.map((d) => `
+      <button type="button" class="donor-hit" data-donor="${esc(d.id)}">
+        <div class="main">
+          <div class="t">${esc(d.name)}</div>
+          <div class="muted">${d.donorCode ? esc(d.donorCode) : 'No donor ID'}${d.phone ? ' · ' + esc(d.phone) : ''}${d.waiting ? ' · ' + d.waiting + ' waiting with a problem' : ''}</div>
+        </div>
+        ${d.toReturn ? `<span class="count-pill">${plural(d.toReturn, 'nativity')}</span>` : '<span class="count-pill done">All returned</span>'}
+      </button>`).join('')
+      : '<div class="muted">No checked-in nativities match. Try the donor ID, last name or phone.</div>';
+  } catch (err) { if (seq === searchSeq) showError(err.message); }
+}
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+$('search').addEventListener('input', debounce(runSearch, 250));
+$('search').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const first = $('results').querySelector('[data-donor]');
+  if (first) first.click();
+});
+$('results').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-donor]');
+  if (b) openDonor(b.dataset.donor);
+});
+
+function showFind() {
+  donor = null; nativities = []; unchecked = new Set();
+  $('donorView').classList.add('hidden');
+  $('goBar').classList.add('hidden');
+  document.body.classList.remove('has-go-bar');
+  $('findView').classList.remove('hidden');
+  const url = new URL(location.href); url.searchParams.delete('donor'); history.replaceState(null, '', url);
+  $('search').value = ''; $('results').innerHTML = '';
+  $('search').focus();
+}
+$('newSearchBtn').addEventListener('click', showFind);
+
+// ── One donor ────────────────────────────────────────────────────────────
+async function openDonor(id, keepUnchecked) {
+  hideError();
+  try {
+    const data = await api('/api/admin/checkout/donors/' + encodeURIComponent(id));
+    if (!donor || String(donor.id) !== String(data.donor.id) || !keepUnchecked) unchecked = new Set();
+    donor = data.donor;
+    nativities = data.nativities;
+    // Forget unchecked ids that are no longer waiting to be returned.
+    const waitingIds = new Set(nativities.filter((n) => n.status === 'submitted').map((n) => String(n.id)));
+    unchecked = new Set([...unchecked].filter((x) => waitingIds.has(x)));
+    const url = new URL(location.href); url.searchParams.set('donor', donor.id); history.replaceState(null, '', url);
+    $('findView').classList.add('hidden');
+    $('donorView').classList.remove('hidden');
+    render();
+    window.scrollTo(0, 0);
+  } catch (err) { showError(err.message); }
+}
+
+function render() {
+  const toReturn = nativities.filter((n) => n.status === 'submitted');
+  const returned = nativities.filter((n) => n.status === 'returned');
+
+  $('donorName').textContent = donor.name;
+  $('donorContact').textContent = [donor.phone, donor.email].filter(Boolean).join(' · ') || 'No phone or email on file';
+  $('donorCode').textContent = donor.donorCode || 'No ID';
+  $('donorCount').textContent = toReturn.length
+    ? `${plural(toReturn.length, 'nativity')} to return${returned.length ? ` · ${returned.length} already returned` : ''}`
+    : (returned.length ? `${plural(returned.length, 'nativity')}, all returned` : 'No checked-in nativities this year');
+
+  // Notes: private admin notes plus any problem noted at an earlier visit.
+  const notes = [];
+  for (const n of nativities) {
+    if (n.adminNote) notes.push(`<b>${esc(n.submission_number)}:</b> ${esc(n.adminNote)}`);
+    if (n.return_note && n.status === 'submitted') notes.push(`<b>${esc(n.submission_number)}</b> waiting: ${esc(n.return_note)}`);
+  }
+  $('notesBox').classList.toggle('hidden', !notes.length);
+  $('notesList').innerHTML = notes.map((x) => `<li>${x}</li>`).join('');
+
+  $('toReturnBlock').classList.toggle('hidden', !toReturn.length);
+  $('goBar').classList.toggle('hidden', !toReturn.length);
+  document.body.classList.toggle('has-go-bar', !!toReturn.length);
+  $('allDoneMsg').classList.toggle('hidden', !!toReturn.length || !returned.length);
+  $('toReturnLabel').textContent = `To return (${toReturn.length})`;
+  $('toReturn').innerHTML = toReturn.map((n) => {
+    const off = unchecked.has(String(n.id));
+    return `
+    <div class="nat${off ? ' unchecked' : ''}">
+      <label class="tick" aria-label="${esc(n.submission_number)} is here and OK"><input type="checkbox" data-tick="${esc(n.id)}" ${off ? '' : 'checked'}></label>
+      <button type="button" class="open" data-open="${esc(n.id)}">
+        ${thumbFor(n)}
+        <span class="info">
+          <span class="num">${esc(n.submission_number)}</span> <span class="muted">· ${plural(Number(n.piece_count) || 0, 'piece')}</span>
+          <span class="desc" style="display:block">${esc(n.description || n.pieces.map((p) => p.description).join(', ') || 'No description')}</span>
+          ${n.return_note ? `<span class="flag">Waiting: ${esc(n.return_note)}</span>` : ''}
+        </span>
+      </button>
+    </div>`;
+  }).join('');
+
+  $('returnedBlock').classList.toggle('hidden', !returned.length);
+  $('returnedLabel').textContent = `Already returned (${returned.length})`;
+  $('returnedList').innerHTML = returned.map((n) => `
+    <div class="nat returned">
+      <button type="button" class="open" data-open="${esc(n.id)}" style="padding-left:8px">
+        ${thumbFor(n)}
+        <span class="info">
+          <span class="num">${esc(n.submission_number)}</span> <span class="muted">· ${esc(fmtDate(n.returned_at))}</span>
+          <span class="desc" style="display:block">${esc(n.description || 'No description')}</span>
+          ${n.return_with_issue ? `<span class="flag">Returned with issue: ${esc(n.return_note)}</span>` : '<span class="flag ok">Returned OK</span>'}
+        </span>
+      </button>
+    </div>`).join('');
+
+  renderIssues();
+  updateButtons();
+}
+
+function thumbFor(n) {
+  const key = n.photo_key || n.display_photo_key;
+  return key ? `<img class="thumb" src="${esc(photoUrl(key))}" alt="" loading="lazy">` : '<span class="thumb"></span>';
+}
+
+function renderIssues() {
+  const list = nativities.filter((n) => n.status === 'submitted' && unchecked.has(String(n.id)));
+  $('issuesBox').classList.toggle('hidden', !list.length);
+  // Keep anything already typed when the list redraws.
+  const typed = {};
+  document.querySelectorAll('[data-issue-note]').forEach((t) => { typed[t.dataset.issueNote] = t.value; });
+  $('issuesList').innerHTML = list.map((n) => `
+    <div class="issue">
+      ${thumbFor(n)}
+      <div>
+        <div class="num" style="font-weight:800;color:var(--gold-bright)">${esc(n.submission_number)}</div>
+        <textarea data-issue-note="${esc(n.id)}" maxlength="1000" placeholder="What's wrong? e.g. One sheep is missing">${esc(typed[n.id] ?? n.return_note ?? '')}</textarea>
+      </div>
+    </div>`).join('');
+}
+
+function updateButtons() {
+  const toReturn = nativities.filter((n) => n.status === 'submitted');
+  const checked = toReturn.filter((n) => !unchecked.has(String(n.id)));
+  const go = $('goBtn');
+  go.disabled = busy || !checked.length;
+  go.classList.toggle('all', checked.length === toReturn.length && checked.length > 0);
+  if (checked.length === toReturn.length) {
+    go.textContent = toReturn.length === 1 ? 'Mark Returned Successfully' : 'Mark All Returned Successfully';
+    $('goHint').textContent = 'All present and everyone happy? Press the button. Tap a nativity to see the full photo and piece list.';
+  } else if (checked.length) {
+    go.textContent = `Mark ${checked.length} Checked as Returned`;
+    $('goHint').textContent = `The ${plural(toReturn.length - checked.length, 'unchecked nativity')} stay below for a note.`;
+  } else {
+    go.textContent = 'Nothing checked';
+    $('goHint').textContent = 'Every nativity is unchecked. Add a note for each below.';
+  }
+  $('issueReturnBtn').disabled = busy;
+  $('issueWaitBtn').disabled = busy;
+}
+
+$('toReturn').addEventListener('change', (e) => {
+  const box = e.target.closest('[data-tick]');
+  if (!box) return;
+  const id = String(box.dataset.tick);
+  if (box.checked) unchecked.delete(id); else unchecked.add(id);
+  box.closest('.nat').classList.toggle('unchecked', !box.checked);
+  renderIssues();
+  updateButtons();
+});
+
+async function send(items, flashTitle, amber) {
+  if (busy) return;
+  busy = true; updateButtons(); hideError();
+  try {
+    await api('/api/admin/checkout/return', { method:'POST', body:{ items } });
+    lastReturnedIds = items.filter((i) => i.outcome !== 'wait').map((i) => i.id);
+    for (const i of items) unchecked.delete(String(i.id));
+    const left = nativities.filter((n) => n.status === 'submitted').length - items.filter((i) => i.outcome !== 'wait').length;
+    flash(flashTitle, `${donor.name}${donor.donorCode ? ' · ' + donor.donorCode : ''}`, amber, lastReturnedIds.length > 0, left === 0 && !items.some((i) => i.outcome === 'wait'));
+    await openDonor(donor.id, true);
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    busy = false; updateButtons();
+  }
+}
+
+$('goBtn').addEventListener('click', () => {
+  const checked = nativities.filter((n) => n.status === 'submitted' && !unchecked.has(String(n.id)));
+  if (!checked.length) return;
+  send(checked.map((n) => ({ id:n.id, outcome:'ok' })), checked.length === 1 ? '1 nativity returned' : `${checked.length} nativities returned`);
+});
+
+function issueItems(outcome) {
+  const boxes = [...document.querySelectorAll('[data-issue-note]')];
+  const empty = boxes.find((t) => !t.value.trim());
+  if (empty) { showError('Type a note for each nativity with a problem.'); empty.focus(); return null; }
+  return boxes.map((t) => ({ id:Number(t.dataset.issueNote), outcome, note:t.value.trim() }));
+}
+$('issueReturnBtn').addEventListener('click', () => {
+  const items = issueItems('issue');
+  if (items) send(items, `${plural(items.length, 'nativity')} returned with issues`, true);
+});
+$('issueWaitBtn').addEventListener('click', () => {
+  const items = issueItems('wait');
+  if (items) send(items, `${plural(items.length, 'nativity')} kept here`, true);
+});
+
+// ── Full-size viewer ─────────────────────────────────────────────────────
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-open]');
+  if (b) openViewer(b.dataset.open);
+});
+function openViewer(id) {
+  const n = nativities.find((x) => String(x.id) === String(id));
+  if (!n) return;
+  $('viewerTitle').textContent = n.submission_number;
+  const photos = [];
+  if (n.photo_key) photos.push([n.photo_key, 'Photo from the donor']);
+  if (n.display_photo_key && n.display_photo_key !== n.photo_key) photos.push([n.display_photo_key, 'On display at the Stroll']);
+  const status = n.status === 'returned'
+    ? (n.return_with_issue ? `Returned ${fmtDate(n.returned_at)} with issue: ${n.return_note}` : `Returned ${fmtDate(n.returned_at)}`)
+    : (n.return_note ? `Waiting: ${n.return_note}` : `Checked in ${fmtDate(n.finalized_at)}`);
+  $('viewerContent').innerHTML = `
+    ${photos.map(([k, cap]) => `<a href="${esc(photoUrl(k))}" target="_blank" rel="noopener"><img class="full-photo" src="${esc(photoUrl(k))}" alt="${esc(cap)}"></a><p class="muted photo-cap">${esc(cap)}</p>`).join('') || '<p class="muted">No photo on file.</p>'}
+    <p class="muted" style="margin:0">${esc(status)}</p>
+    ${n.adminNote ? `<div class="notes"><h3>Admin note</h3>${esc(n.adminNote)}</div>` : ''}
+    ${n.description ? `<div class="sec">Description</div><div style="white-space:pre-wrap">${esc(n.description)}</div>` : ''}
+    ${n.story ? `<div class="sec">Story</div><div style="white-space:pre-wrap">${esc(n.story)}</div>` : ''}
+    <div class="sec">Pieces (${n.pieces.length})</div>
+    <ul class="pieces">${n.pieces.map((p) => `
+      <li><span class="pn">${esc(p.piece_number)}.</span>
+        <span class="pd">${esc(p.description)}<span class="pc">${esc(p.condition_notes)}</span></span>
+        ${p.photo_key ? `<a href="${esc(photoUrl(p.photo_key))}" target="_blank" rel="noopener"><img src="${esc(photoUrl(p.photo_key))}" alt="Piece ${esc(p.piece_number)}" loading="lazy"></a>` : ''}
+      </li>`).join('') || '<li class="muted">No pieces listed.</li>'}</ul>
+    <p style="margin:14px 0 0"><a class="link" href="/admin-detail.html?id=${esc(n.id)}">Open full admin page ›</a></p>`;
+  $('viewer').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeViewer() { $('viewer').classList.add('hidden'); document.body.style.overflow = ''; }
+$('viewerClose').addEventListener('click', closeViewer);
+$('viewer').addEventListener('click', (e) => { if (e.target.id === 'viewer') closeViewer(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeViewer(); });
+
+// ── Success flash with undo ──────────────────────────────────────────────
+let afterFlash = null;
+function flash(title, sub, amber, canUndo, finished) {
+  $('flashTitle').textContent = title;
+  $('flashSub').textContent = sub;
+  $('doneFlash').classList.toggle('amber', !!amber);
+  $('undoBtn').classList.toggle('hidden', !canUndo);
+  $('doneFlash').classList.remove('hidden');
+  // When the donor is fully done, continuing goes straight to the next search.
+  afterFlash = finished ? showFind : null;
+}
+$('doneFlash').addEventListener('click', (e) => {
+  if (e.target.id === 'undoBtn') return;
+  $('doneFlash').classList.add('hidden');
+  if (afterFlash) { const f = afterFlash; afterFlash = null; f(); }
+});
+$('undoBtn').addEventListener('click', async () => {
+  $('doneFlash').classList.add('hidden');
+  afterFlash = null;
+  try {
+    await api('/api/admin/checkout/undo', { method:'POST', body:{ ids:lastReturnedIds } });
+    lastReturnedIds = [];
+    await openDonor(donor.id, true);
+  } catch (err) { showError(err.message); }
+});
+
+// Opening with ?donor=123 (from a link or after a refresh) goes straight there.
+const startDonor = new URLSearchParams(location.search).get('donor');
+if (startDonor) openDonor(startDonor);
+</script>
+</body>
+</html>

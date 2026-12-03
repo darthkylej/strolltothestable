@@ -18,6 +18,7 @@ import {
   getAdminNote,
   setAdminNote,
   deleteAdminNote,
+  DESK_MODES,
 } from '../lib/siteSettings.js';
 
 // Turns what an admin types ("1042", "d1042", "D 1042") into the stored
@@ -40,6 +41,7 @@ export async function listNativities(request, env, session) {
   const rows = await sql`
     SELECT s.id, s.submission_number, s.status, s.event_year, s.owner_name, s.owner_phone, s.owner_email,
            s.owner_donor_code, n.owner_user_id, n.waiver_signed, n.waiver_method, n.piece_count,
+           n.return_note, n.return_with_issue,
            COALESCE(n.display_photo_key, n.photo_key) AS photo_key
     FROM nativity_search s
     JOIN nativities n ON n.id = s.id
@@ -81,6 +83,10 @@ export async function updateAdminSettings(request, env, session) {
   if (body.submissionsOpen !== undefined) {
     if (typeof body.submissionsOpen !== 'boolean') return error('Invalid submission setting.');
     updates.submissionsOpen = body.submissionsOpen;
+  }
+  if (body.deskMode !== undefined) {
+    if (!DESK_MODES.includes(body.deskMode)) return error('Invalid desk mode.');
+    updates.deskMode = body.deskMode;
   }
   if (body.tourOpen !== undefined) {
     if (typeof body.tourOpen !== 'boolean') return error('Invalid virtual tour setting.');
@@ -352,7 +358,7 @@ export async function markReturned(request, env, session, id) {
   const rows = await sql`SELECT status FROM nativities WHERE id = ${id}`;
   if (rows.length === 0) return error('Not found.', 404);
   if (rows[0].status !== 'submitted') return error('Only a submitted nativity can be marked returned.');
-  await sql`UPDATE nativities SET status = 'returned', returned_at = now(), updated_at = now() WHERE id = ${id}`;
+  await sql`UPDATE nativities SET status = 'returned', returned_at = now(), returned_by = ${session.email}, return_with_issue = FALSE, updated_at = now() WHERE id = ${id}`;
   return json({ ok: true });
 }
 

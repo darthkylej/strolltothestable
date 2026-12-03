@@ -13,6 +13,7 @@ import * as donorCodes from './routes/donorCodes.js';
 import * as settings from './routes/settings.js';
 import * as messages from './routes/messages.js';
 import * as volunteers from './routes/volunteers.js';
+import * as checkout from './routes/checkout.js';
 import { getTour, setNeedsBetterPhoto } from './routes/tour.js';
 import { error } from './lib/util.js';
 import { getSiteSettings, submissionsAreOpen } from './lib/siteSettings.js';
@@ -346,6 +347,11 @@ async function handle(request, env, ctx) {
         const dateRows = await db(env)`SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS today`;
         return json({ rows, today: dateRows[0].today });
       }
+      // Check-Out desk: find a donor and hand back their nativities.
+      if (path === '/api/admin/checkout/search' && method === 'GET') return await checkout.search(request, env, session);
+      if (path === '/api/admin/checkout/return' && method === 'POST') return await checkout.returnItems(request, env, session);
+      if (path === '/api/admin/checkout/undo' && method === 'POST') return await checkout.undoReturn(request, env, session);
+      if ((m = path.match(/^\/api\/admin\/checkout\/donors\/(\d+)$/)) && method === 'GET') return await checkout.getDonor(request, env, session, m[1]);
       if (path === '/api/admin/settings' && method === 'GET') return await admin.getAdminSettings(request, env, session);
       if (path === '/api/admin/settings' && method === 'POST') return await admin.updateAdminSettings(request, env, session);
       if (path === '/api/admin/nativities' && method === 'GET') return await admin.listNativities(request, env, session);

@@ -89,6 +89,22 @@ ALTER TABLE nativities ADD COLUMN display_photo_key TEXT;
 Existing databases need `migrations/2026-11-14-donor-codes-walkins.sql` run
 once **before** this code is deployed.
 
+## Desk mode and the Check-Out desk
+
+- **Desk mode** (Admin Home, shared by all admins): *Check-In* shows the
+  check-in screens only, *Check-Out* shows only pick-up (Check Out, Messages,
+  All Submissions), *Show All* shows everything. Stored as `deskMode` in site
+  settings.
+- **Check Out** (`admin-checkout.html`): search a name, donor ID, phone or
+  claim number; the donor's notes and every nativity checked in this year are
+  listed with photos (tap one for the full photo, description and pieces).
+  **Mark All Returned Successfully** returns everything checked. Unchecked
+  ones get a note each, then **Return with Issues** (handed back, problem
+  recorded) or **Wait** (stays checked in until the missing piece turns up).
+  A mistaken return can be undone from the success screen.
+- Existing databases need `migrations/2026-12-03-checkout.sql` run once
+  **before** this code is deployed.
+
 ## Still to decide / easy to adjust later
 
 - Piece photos are optional by design (per your call on keeping storage

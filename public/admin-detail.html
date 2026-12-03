@@ -416,8 +416,14 @@ function renderDesk(n, pieces, note, isDraft) {
   }
 
   const noteEl = document.getElementById('deskNote');
-  noteEl.style.display = note ? 'block' : 'none';
-  noteEl.textContent = note ? `Note: ${note}` : '';
+  const pickupNote = n.return_note
+    ? (n.status === 'returned' ? (n.return_with_issue ? `Returned with issue: ${n.return_note}` : `Pick-up note (later returned OK): ${n.return_note}`)
+      : `Waiting at pick-up: ${n.return_note}`)
+    : '';
+  const noteText = [note ? `Note: ${note}` : '', pickupNote].filter(Boolean).join('\n');
+  noteEl.style.display = noteText ? 'block' : 'none';
+  noteEl.style.whiteSpace = 'pre-line';
+  noteEl.textContent = noteText;
 
   // Pick-up (returning to the owner) is hidden until the event is over.
   const pickup = n.status === 'submitted' && returnsOpen;
