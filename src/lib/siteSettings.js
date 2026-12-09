@@ -5,6 +5,7 @@ export const DESK_MODES = ['checkin', 'checkout', 'all'];
 const DEFAULT_SETTINGS = {
   submissionsOpen: true,
   tourOpen: true,            // Scroll to the Stable virtual tour visible to the public
+  offSeason: false,          // public home page shows a thank-you / see-you-next-fall message instead of dates and hours
   deskMode: 'checkin',       // admin screens: 'checkin', 'checkout' or 'all'
   submissionStart: '',
   submissionEnd: '',
@@ -30,6 +31,7 @@ export async function getSiteSettings(env) {
       ...stored,
       submissionsOpen: stored.submissionsOpen !== false,
       tourOpen: stored.tourOpen !== false,
+      offSeason: stored.offSeason === true,
       deskMode: DESK_MODES.includes(stored.deskMode) ? stored.deskMode : DEFAULT_SETTINGS.deskMode,
     };
   } catch {
@@ -51,6 +53,7 @@ export async function updateSiteSettings(env, updates, updatedBy = '') {
     ...updates,
     submissionsOpen: updates.submissionsOpen === undefined ? current.submissionsOpen : !!updates.submissionsOpen,
     tourOpen: updates.tourOpen === undefined ? current.tourOpen : !!updates.tourOpen,
+    offSeason: updates.offSeason === undefined ? current.offSeason : !!updates.offSeason,
     updatedAt: new Date().toISOString(),
     updatedBy,
   };

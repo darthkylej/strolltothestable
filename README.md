@@ -125,3 +125,14 @@ once **before** this code is deployed.
   served from the photo bucket is sent with `nosniff` and a sandbox CSP.
 - Submissions are locked to donors once the waiver is signed or an admin has
   checked them in; admins can still edit them.
+
+## Off-season mode
+
+- **Set Scheduling → Off-Season Mode** (shared by all admins, stored as
+  `offSeason` in site settings). When on, the public home page replaces the
+  dates, hours and Submit button with a thank-you message and "check back next
+  fall for the next season", and the About page says the event has ended.
+- The year shown is the year of the last event day (or the current year if no
+  days are set); the "next season" is that year + 1.
+- Admin screens, the virtual tour switch and the submissions switch are not
+  changed by it. No database migration is needed.

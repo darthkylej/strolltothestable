@@ -92,6 +92,10 @@ export async function updateAdminSettings(request, env, session) {
     if (typeof body.tourOpen !== 'boolean') return error('Invalid virtual tour setting.');
     updates.tourOpen = body.tourOpen;
   }
+  if (body.offSeason !== undefined) {
+    if (typeof body.offSeason !== 'boolean') return error('Invalid off-season setting.');
+    updates.offSeason = body.offSeason;
+  }
 
   for (const key of allowedStrings) {
     if (body[key] !== undefined) {

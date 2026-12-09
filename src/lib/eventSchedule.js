@@ -22,6 +22,14 @@ export function eventIsOver(settings, now = new Date()) {
   return nowLocal >= `${last.date} ${last.end}`;
 }
 
+// The season the event days belong to (year of the last open event day), or
+// the current year when no days are set. Used for the off-season message.
+export function seasonYear(settings, now = new Date()) {
+  const days = openEventDays(settings);
+  if (days.length) return Number(days[days.length - 1].date.slice(0, 4));
+  return now.getFullYear();
+}
+
 const parts = (key) => key.split('-').map(Number);
 const weekday = (key) => { const [y, m, d] = parts(key); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
 
@@ -81,4 +89,13 @@ export function hoursCardsHtml(days) {
 export function hoursSentence(days) {
   const groups = hoursByWeekday(days);
   return groups.map((g) => `${g.label} ${g.hours}`).join('; ');
+}
+
+// Off-season home page content (shown to the public when settings.offSeason is on).
+export function offSeasonHtml(year) {
+  const next = year + 1;
+  return `<div class="offseason-card">
+  <p>Thank you to everyone who helped make the ${year} Stroll to the Stable possible: the families who lent their nativities, our volunteers, and every visitor who came to celebrate the Nativity with us.</p>
+  <p>The event has ended for the year. Check back next fall for information on the ${next} season, including nativity submissions and volunteer opportunities.</p>
+</div>`;
 }

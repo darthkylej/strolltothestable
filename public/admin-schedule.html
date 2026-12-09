@@ -80,6 +80,17 @@
     </div>
   </section>
 
+  <section class="submission-settings">
+    <div>
+      <h2>Off-Season Mode</h2>
+      <p class="schedule-help" style="margin:4px 0 0">Visitors see a thank-you and "check back next fall" message on the home page instead of dates and hours. Admin screens are not affected.</p>
+    </div>
+    <div class="setting-control">
+      <span class="setting-status" id="offSeasonStatus">Loading…</span>
+      <label class="switch" style="margin:0"><input type="checkbox" id="offSeasonToggle" aria-label="Off-season mode on or off" disabled><span class="track"></span></label>
+    </div>
+  </section>
+
   <section class="schedule-settings">
     <div class="schedule-grid">
       <div class="schedule-group">
@@ -142,6 +153,13 @@ function renderTourSetting(open) {
   label.textContent=open?'ON':'OFF';
   label.style.color=open?'var(--gold-bright)':'#ffb0a1';
 }
+function renderOffSeasonSetting(on) {
+  const toggle=document.getElementById('offSeasonToggle');
+  toggle.checked=on; toggle.disabled=false;
+  const label=document.getElementById('offSeasonStatus');
+  label.textContent=on?'ON':'OFF';
+  label.style.color=on?'var(--gold-bright)':'var(--muted)';
+}
 const TIME_VALUES=[];
 for(let hour=0;hour<24;hour++) for(const minute of [0,15,30,45]){
   const value=`${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`;
@@ -203,6 +221,7 @@ async function loadSettings(){
     const settings=await api('/api/admin/settings');
     renderSubmissionSetting(settings.submissionsOpen);
     renderTourSetting(settings.tourOpen!==false);
+    renderOffSeasonSetting(settings.offSeason===true);
     fillTimeSelect(document.getElementById('submissionEndTime'));
     const end=isoToParts(settings.submissionEnd);
     document.getElementById('submissionEndDate').value=end.date;
@@ -230,6 +249,11 @@ document.getElementById('submissionsToggle').addEventListener('change',async e=>
 document.getElementById('tourToggle').addEventListener('change',async e=>{
   hideError(); const toggle=e.target,desired=toggle.checked; toggle.disabled=true;
   try{const result=await api('/api/admin/settings',{method:'POST',body:{tourOpen:desired}});renderTourSetting(result.tourOpen!==false);showSuccess(result.tourOpen!==false?'The virtual tour is on.':'The virtual tour is off.');}
+  catch(err){showError(err.message);await loadSettings();}
+});
+document.getElementById('offSeasonToggle').addEventListener('change',async e=>{
+  hideError(); const toggle=e.target,desired=toggle.checked; toggle.disabled=true;
+  try{const result=await api('/api/admin/settings',{method:'POST',body:{offSeason:desired}});renderOffSeasonSetting(result.offSeason===true);showSuccess(result.offSeason?'Off-season mode is on. Visitors now see the thank-you message.':'Off-season mode is off. Visitors see the event dates and hours.');}
   catch(err){showError(err.message);await loadSettings();}
 });
 document.getElementById('buildDropoffDays').addEventListener('click',()=>buildDays('dropoff'));
